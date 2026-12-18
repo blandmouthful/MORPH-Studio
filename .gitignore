@@ -1,0 +1,16 @@
+# Run outputs: keep only the small files the report cites
+evidence/**
+!evidence/**/
+evidence/live-2026-12-08/scripts/edge-profile-*/
+!evidence/sweep.csv
+!evidence/edge-guide.png
+!evidence/deck-2026-12-10/*/stats.json
+!evidence/live-2026-12-08/scripts/*.py
+
+# Local tool settings, caches and the slide deck
+.claude/
+local-python.cmd
+.seecode/
+presentation/
+__pycache__/
+*.pyc

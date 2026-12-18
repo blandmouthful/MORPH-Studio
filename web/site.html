@@ -1,0 +1,232 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Chi Bao Le. MORPH Studio. MIT licence, see LICENSE. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MORPH Studio</title>
+<link rel="preload" href="/vendor/figtree-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+
+<aside class="side" aria-label="Pipeline">
+  <a class="brand" href="#top">
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="15" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 16.5 16.5 1.5" stroke="currentColor" stroke-width="1.5"/></svg>
+    MORPH Studio
+  </a>
+  <nav>
+    <p class="side-label">Pipeline</p>
+    <div class="steps">
+      <a href="#s1"><span>01</span>Site<small id="st1">no image</small></a>
+      <a href="#s2"><span>02</span>Sensing<small id="st2">–</small></a>
+      <a href="#s3"><span>03</span>Point cloud<small id="st3">–</small></a>
+      <a href="#s4"><span>04</span>Floor plans<small id="st4">–</small></a>
+      <a href="#s5"><span>05</span>Agents and catalogue<small id="st5">–</small></a>
+      <a href="#s6"><span>06</span>Building<small id="st6">–</small></a>
+    </div>
+  </nav>
+  <footer>ARCH 498 · site sensing prototype<br>© 2026 Chi Bao Le · <a href="https://github.com/blandmouthful/MORPH-Studio">MIT licence</a></footer>
+</aside>
+
+<main id="top">
+<header class="page-head">
+  <h1>MORPH Studio</h1>
+  <p class="lede">A design studio for generating experimental architecture from a site. Generative AI reads the site, and rule-based agents build from what it reads. Every step stays visible and adjustable, and everything runs locally on this computer</p>
+  <p class="purpose">Site → painting → point cloud → floor plans → agents and a catalogue grown as they build → building, kit of parts and render</p>
+</header>
+
+<section id="s1">
+  <div class="sec-head"><span class="idx">01</span><h2>Site</h2><p>Draw the boundary on an aerial image</p></div>
+  <div class="stage">
+    <div class="view">
+      <canvas id="aerial" width="640" height="448" aria-label="Aerial image with site boundary"></canvas>
+      <span class="tag" id="aerialTag">No image loaded</span>
+      <div class="empty" id="e1"><div class="fig" data-fig="site"></div><p>Load an aerial image, then click around the site to draw its boundary</p></div>
+    </div>
+    <div class="panel">
+      <label>Aerial image, JPEG or PNG<input type="file" id="file" accept="image/png,image/jpeg"></label>
+      <p class="hint">Click the first point again to close the boundary</p>
+      <div class="row"><button class="light" id="whole">Use whole image</button><button class="light" id="clearPoly">Clear boundary</button></div>
+      <label>Image width on the ground, m<input type="number" id="widthM" value="150" min="10" max="5000"></label>
+      <p class="stats" id="siteStats"></p>
+    </div>
+  </div>
+</section>
+
+<section id="s2">
+  <div class="sec-head"><span class="idx">02</span><h2>Sensing</h2><p>One painting of the site, read as colour regions</p></div>
+  <div class="stage">
+    <div class="view">
+      <div class="duo" id="duo"><canvas id="paint" width="640" height="448" aria-label="Painted site"></canvas><canvas id="regionMap" width="640" height="448" aria-label="Colour regions shaded by height"></canvas></div>
+      <span class="tag" id="paintTag">Painted site · colour regions, lighter is taller</span>
+      <div class="empty" id="e2"><div class="fig" data-fig="sensing"></div><p>Load the ComfyUI models, write a prompt and sense the site</p></div>
+    </div>
+    <div class="panel">
+      <button class="light" id="connect">Load ComfyUI models</button>
+      <label>SD 1.5 checkpoint<select id="checkpoint"></select></label>
+      <label>Sensing prompt<textarea id="prompt" rows="5">a vibrant painted mural seen from directly above, figures, flowers and gardens, saturated orange, cobalt blue, pink and yellow gouache, detailed</textarea></label>
+      <div class="pair"><label>Seed<input type="number" id="seed" value="498" min="0" max="2147483647"></label><label>Denoise<input type="number" id="denoise" value="0.85" min="0.05" max="1" step="0.05"></label></div>
+      <button id="sense" disabled>Sense site</button>
+      <p id="job" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<section id="s3">
+  <div class="sec-head"><span class="idx">03</span><h2>Point cloud</h2><p>Each colour region rises to its own height</p></div>
+  <div class="stage">
+    <div class="view">
+      <canvas id="cloud" class="gl" aria-label="Point cloud viewer"></canvas>
+      <span class="tag">Drag to orbit · right-drag to pan · wheel to zoom</span>
+      <div class="empty" id="e3"><div class="fig" data-fig="cloud"></div><p>The cloud appears once the site is sensed</p></div>
+    </div>
+    <div class="panel">
+      <label class="range">Colour regions <output id="kOut"></output><input type="range" id="k" min="3" max="14" step="1" value="7"></label>
+      <label class="range">Tallest region <output id="maxHOut"></output><input type="range" id="maxH" min="6" max="60" step="3" value="24"></label>
+      <label class="range">Open ground <output id="openOut"></output><input type="range" id="open" min="0" max="0.6" step="0.05" value="0.2"></label>
+      <label class="range">Cloud softness <output id="softOut"></output><input type="range" id="soft" min="0" max="1" step="0.05" value="0.5"></label>
+      <label class="check"><input type="checkbox" id="context" checked> Show surrounding context</label>
+      <p class="hint">Regions rise by how saturated, dark and busy their colour is, ranked against the others, with jitter from the seed. The least of them stay open ground. Within a region, darker paint rises a little higher.</p>
+      <p class="stats" id="cloudStats"></p>
+      <button class="light" id="plyBtn" disabled>Export point cloud (.ply)</button>
+    </div>
+  </div>
+</section>
+
+<section id="s4">
+  <div class="sec-head"><span class="idx">04</span><h2>Floor plans</h2><p>The cloud sliced every storey into abstract plans</p></div>
+  <div class="stage">
+    <div class="view">
+      <canvas id="plans" width="1200" height="700" aria-label="Abstracted floor plans"></canvas>
+      <span class="tag" id="planTag">One plan per storey · fill is the region's colour, thin lines are region edges</span>
+      <div class="empty" id="e4"><div class="fig" data-fig="plans"></div><p>The plans are sliced from the cloud as soon as it is ready</p></div>
+    </div>
+    <div class="panel">
+      <label class="range">Plan cell <output id="cellOut"></output><input type="range" id="cell" min="1.5" max="5" step="0.5" value="3"></label>
+      <label class="range">Smoothing <output id="smoothOut"></output><input type="range" id="smooth" min="0" max="4" step="1" value="1"></label>
+      <label class="range">Smallest island <output id="islandOut"></output><input type="range" id="island" min="1" max="30" step="1" value="4"></label>
+      <p class="hint">A plan cell is floor on a storey when more than half of its ground is taller than that storey's mid-height, after smoothing</p>
+      <label>Drawing<select id="planStyle"><option value="lines" selected>Linework</option><option value="cells">Cells</option></select></label>
+      <div id="lineCtl">
+        <label class="range">Room size <output id="lRoomOut"></output><input type="range" id="lRoom" min="3" max="20" step="1" value="5"></label>
+        <label class="range">Doors <output id="lDoorsOut"></output><input type="range" id="lDoors" min="0" max="1" step="0.05" value="0.7"></label>
+        <label class="range">Broken walls <output id="lErodeOut"></output><input type="range" id="lErode" min="0" max="1" step="0.05" value="0.35"></label>
+        <label class="check"><input type="checkbox" id="lRegions" checked> Walls on region edges</label>
+        <p class="hint">Linework redraws the same storeys at a quarter of the cell, straight from the height field, so the outline follows the painted regions. Rooms are split down to about the room size. The agents still build on the cells</p>
+      </div>
+      <button class="light" id="planSvg" disabled>Plans SVG</button>
+      <p class="stats" id="planStats"></p>
+    </div>
+  </div>
+</section>
+
+<section id="s5">
+  <div class="sec-head"><span class="idx">05</span><h2>Agents and catalogue</h2><p>Agents grow modules into the plans, ground floor up</p></div>
+  <div class="stage">
+    <div class="view">
+      <canvas id="built" class="gl" aria-label="Assembly viewer"></canvas>
+      <span class="tag" id="builtTag">Assembly</span>
+      <div class="empty" id="e5"><div class="fig" data-fig="catalogue"></div><p>Agents start building as soon as the plans are ready</p></div>
+    </div>
+    <div class="panel">
+      <div class="seg" role="group" aria-label="View"><button class="light" id="showAsm" aria-pressed="true">Assembly</button><button class="light" id="showCat" aria-pressed="false">Catalogue</button></div>
+      <label>Catalogue seed<input type="number" id="agentSeed" value="7" min="0" max="2147483647"></label>
+      <label class="range">Most types <output id="typesOut"></output><input type="range" id="types" min="2" max="16" step="1" value="10"></label>
+      <label class="range">Fit to reuse a type <output id="reuseOut"></output><input type="range" id="reuse" min="0.3" max="0.95" step="0.05" value="0.65"></label>
+      <label class="range">Caps among new types <output id="capsOut"></output><input type="range" id="caps" min="0" max="0.6" step="0.05" value="0.25"></label>
+      <label class="range">Variety <output id="varietyOut"></output><input type="range" id="variety" min="0" max="1" step="0.05" value="0.6"></label>
+      <label class="range">Agents per storey <output id="agentsOut"></output><input type="range" id="agents" min="1" max="12" step="1" value="4"></label>
+      <label class="range">Speed <output id="speedOut"></output><input type="range" id="speed" min="1" max="40" step="1" value="4"></label>
+      <div class="row"><button id="grow" disabled>Grow again</button><button class="light" id="skip" disabled>Finish now</button></div>
+      <label class="check"><input type="checkbox" id="plates" checked> Floor plates</label>
+      <label>Colour<select id="colorBy"><option value="type">By type</option><option value="paint">By painting</option><option value="white">White</option></select></label>
+      <div class="legend" id="legend"></div>
+      <p class="stats" id="asmStats"></p>
+      <div class="row"><button class="light" id="objBtn" disabled>Export assembly (.obj)</button><button class="light" id="planPng" disabled>Save plans (.png)</button></div>
+    </div>
+  </div>
+  <div class="view below">
+    <canvas id="asmPlans" width="1200" height="700" aria-label="Agents placing modules, one plan per storey"></canvas>
+    <span class="tag" id="asmTag">Agents placing modules · each module shows its floor pattern · x is plan left unbuilt</span>
+  </div>
+  <div class="notes">
+    <div><h3>The catalogue grows</h3><p>There is no preset catalogue. Each module type is a small cellular automaton: a 4 × 4 pattern on a torus and a birth/survival rule. The pattern is the module's floor, and each next generation of the rule is the layer above it, six layers to a storey. When an agent reaches a cell, it tries every type in the catalogue in four rotations. It scores how well the type's floor lands on the top of the module below and how well its sides meet the modules already beside it, less a penalty (variety) for the type's share of the storey so far. If nothing fits well enough and there is room, the agent grows a new type: its floor continues the top of the module below, and its rule mutates the best type's rule. Some new types are caps, whose last generation thins out, so nothing can stand on them. The catalogue therefore develops with the building and changes with the seed.</p></div>
+    <div><h3>Ground floor up</h3><p>Storeys are built one at a time. A plan cell can take a module if it is on the ground, on a module whose top can carry it, or cantilevered one cell from a carried neighbour. Plan cells that never become buildable stay open, as terraces and voids, so the upper storeys follow what was actually built below rather than the plan alone.</p></div>
+  </div>
+</section>
+
+<section id="s6">
+  <div class="sec-head"><span class="idx">06</span><h2>Building</h2><p>Say what the assembly should become, then build and render it</p></div>
+  <div class="stage">
+    <div class="view">
+      <canvas id="tect" class="gl" aria-label="Building viewer"></canvas>
+      <span class="tag" id="tectTag">Building</span>
+      <div class="empty" id="e6"><div class="fig" data-fig="variants"></div><p>The building is read from the assembly once the agents finish</p></div>
+    </div>
+    <div class="panel">
+      <label>What should it become<textarea id="brief" rows="5">a stacked civic campus: a heavy white concrete podium with deep slab bands, warm timber rooms in the middle you can see into, a dark glass crown, hanging gardens on every terrace and ramps climbing between them</textarea></label>
+      <button class="light" id="readBrief">Read with the language model</button>
+      <p id="briefJob" role="status"></p>
+      <div class="pair"><label>Base storeys<input type="number" id="tBase" value="2" min="0" max="20"></label><label>Crown storeys<input type="number" id="tCrown" value="2" min="0" max="20"></label></div>
+      <label class="range">Slab depth <output id="tSlabOut"></output><input type="range" id="tSlab" min="0.15" max="0.8" step="0.05" value="0.35"></label>
+      <label class="range">Slab overhang <output id="tOverOut"></output><input type="range" id="tOver" min="0" max="1.5" step="0.1" value="0.6"></label>
+      <label class="range">Glazing <output id="tGlazeOut"></output><input type="range" id="tGlaze" min="0" max="1" step="0.05" value="0.55"></label>
+      <label class="range">Hollow rooms <output id="tHollowOut"></output><input type="range" id="tHollow" min="0" max="1" step="0.05" value="0.6"></label>
+      <label class="range">Planted terraces <output id="tGreenOut"></output><input type="range" id="tGreen" min="0" max="1" step="0.05" value="0.5"></label>
+      <label class="check"><input type="checkbox" id="tRamps" checked> Ramps between terraces</label>
+      <label class="check"><input type="checkbox" id="tPanes"> Glass panes below the crown (off: frames only, rooms show)</label>
+      <div class="swatches" role="group" aria-label="Materials">
+        <label>Base<input type="color" id="cBase" value="#e9e7e1"></label><label>Middle<input type="color" id="cMiddle" value="#b98d5e"></label>
+        <label>Crown<input type="color" id="cCrown" value="#2b2f33"></label><label>Glass<input type="color" id="cGlass" value="#9fb4c0"></label>
+        <label>Plant<input type="color" id="cPlant" value="#56703f"></label><label>Slab<input type="color" id="cSlab" value="#f2f1ec"></label>
+      </div>
+      <p class="stats" id="tectStats"></p>
+      <button class="light" id="tectObj" disabled>Export building (.obj)</button>
+    </div>
+  </div>
+  <div class="notes">
+    <div><h3>From assembly to building</h3><p>Each storey falls in a zone (base, middle or crown) with its own material. Slabs run continuously under every built cell and over the roofs below, with an overhang at open edges. Each module is hollowed. Sub-cells its automaton fills on most layers stay as solid cores, and the edges of its footprint become partitions. Outer sides become facade panels, one per sub-cell: glass with a mullion where the module's side is porous, solid wall where it is dense. Base facades sit deep behind the slab edge. Open roofs become terraces with planting and glass rails, and ramps climb from two terraces onto the roof above.</p></div>
+    <div><h3>The brief</h3><p>The language model (qwen3.5 on Ollama, local) reads the description and sets the controls, the render prompt and the part prompt. It answers in a fixed format, and the server clamps every value to its range. It only chooses settings; the geometry always comes from the rules and the assembly. Every control can be changed by hand afterwards.</p></div>
+  </div>
+  <div class="stage kit">
+    <div class="view">
+      <div id="partStrip" class="strip parts"></div>
+      <span class="tag" id="partTag">Kit of parts · SD image, then Hunyuan3D mesh</span>
+      <div class="empty" id="e7"><div class="fig" data-fig="catalogue"></div><p>Generate a kit: each part is painted by SD and lifted into 3D by Hunyuan3D, then every module of its type becomes that part</p></div>
+    </div>
+    <div class="panel">
+      <label>Parts from<select id="pSource"><option value="prompt">Prompt: SD paints each part</option><option value="painting">Painting: a colour region, repainted as an object</option></select></label>
+      <label>Part prompt<textarea id="partPrompt" rows="5">abstract sculptural architectural object, experimental sci-arc thesis model, biomorphic and parametric, interlocking curved surfaces, perforated, one object centred, plain white background, 3d render</textarea></label>
+      <div class="pair"><label>Parts<input type="number" id="pCount" value="4" min="1" max="8"></label><label>Seed<input type="number" id="pSeed" value="11" min="0" max="2147483647"></label></div>
+      <div class="pair"><label>Faces per part<select id="pFaces"><option>1500</option><option selected>2500</option><option>5000</option></select></label><label>3D resolution<select id="pOctree"><option>192</option><option selected>256</option></select></label></div>
+      <label class="range" data-source="painting" hidden>Repaint strength <output id="pDenoiseOut"></output><input type="range" id="pDenoise" min="0.4" max="1" step="0.05" value="0.75"></label>
+      <div class="row"><button id="genParts" disabled>Generate parts</button><button class="light" id="stopParts" disabled>Stop</button></div>
+      <p id="partJob" role="status"></p>
+      <label class="check"><input type="checkbox" id="pUse" disabled> Build modules from the parts</label>
+      <label class="range">Part size <output id="pSizeOut"></output><input type="range" id="pSize" min="1" max="3" step="1" value="2"></label>
+      <label class="check"><input type="checkbox" id="pSlabs" checked> Slabs and terraces with parts</label>
+      <label class="range">Part width <output id="pFitOut"></output><input type="range" id="pFit" min="0.5" max="1.6" step="0.05" value="1"></label>
+      <label class="range">Part height <output id="pHeightOut"></output><input type="range" id="pHeight" min="0.5" max="2" step="0.05" value="1"></label>
+      <label class="check"><input type="checkbox" id="pTurn"> Turn parts at random</label>
+      <label class="check"><input type="checkbox" id="pColour" checked> Colour parts by their image (off: by zone)</label>
+      <div class="row"><button class="light" id="kitObj" disabled>Export kit (.obj)</button><button class="light" id="kitCsv" disabled>Placements (.csv)</button></div>
+    </div>
+  </div>  <div class="stage render">
+    <div class="view">
+      <div class="duo"><img id="guideImg" alt="Edge guide from the current view"><img id="renderImg" alt="Rendered view"></div>
+      <span class="tag" id="renderTag">Edge guide from the view · SD render</span>
+    </div>
+    <div class="panel">
+      <label>Render prompt<textarea id="renderPrompt" rows="5">architectural photograph of a terraced building at night, white concrete slabs, warm timber interiors glowing, dark glass crown, hanging gardens, dramatic light, black background</textarea></label>
+      <div class="pair"><label>Seed<input type="number" id="rSeed" value="498" min="0" max="2147483647"></label><label>Denoise<input type="number" id="rDenoise" value="0.7" min="0.1" max="1" step="0.05"></label></div>
+      <label class="range">Edge control <output id="rStrengthOut"></output><input type="range" id="rStrength" min="0" max="1.5" step="0.05" value="0.9"></label>
+      <p class="hint">Frame the building in the viewer above first. The view is repainted by SD 1.5, and ControlNet holds it to the view's edges. Higher denoise lets the painting drift further from the model.</p>
+      <div class="row"><button id="renderBtn" disabled>Render view</button><button class="light" id="renderPng" disabled>Save render (.png)</button></div>
+      <p id="renderJob" role="status"></p>
+    </div>
+  </div>
+</section></main>
+<script type="module" src="/site.js"></script>
+</body>
+</html>

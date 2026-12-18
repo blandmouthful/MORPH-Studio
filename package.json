@@ -1,0 +1,5 @@
+{
+  "name": "arch498-morph-studio",
+  "private": true,
+  "scripts": { "dev": "python -B server.py" }
+}

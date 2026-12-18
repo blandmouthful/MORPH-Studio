@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use MORPH Studio or build on it, please cite it as below."
+title: "MORPH Studio: From an AI Reading of a Site to a Building Made from Its Own Kit of Parts"
+type: software
+authors:
+  - given-names: "Chi Bao"
+    family-names: "Le"
+date-released: 2026-12-17
+license: MIT
+repository-code: "https://github.com/blandmouthful/MORPH-Studio"
+url: "https://github.com/blandmouthful/MORPH-Studio"
+keywords:
+  - architecture
+  - generative design
+  - stable diffusion
+  - point cloud
+  - kit of parts

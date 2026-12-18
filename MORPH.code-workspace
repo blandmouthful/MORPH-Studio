@@ -1,0 +1,27 @@
+{
+  "folders": [{"path": "."}],
+  "extensions": {"recommendations": ["ms-python.python", "ms-python.debugpy"]},
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [{
+      "label": "Start MORPH Studio",
+      "type": "shell",
+      "command": ".\\start-vscode.cmd",
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": [],
+      "group": {"kind": "build", "isDefault": true}
+    }]
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [{
+      "name": "MORPH Studio (8789)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/server.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": {"MORPH_PORT": "8789"}
+    }]
+  }
+}
